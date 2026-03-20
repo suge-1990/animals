@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="动物花园">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#a8e6ff">
+<link rel="manifest" href="manifest.json">
+<title>小风筝的动物花园 🌸</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Nunito',sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;height:100vh;width:100vw;height:100dvh;cursor:pointer}
+
+  .welcome{position:fixed;inset:0;background:linear-gradient(135deg,#ffecd2 0%,#fcb69f 50%,#ff9a9e 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;transition:opacity .8s,transform .8s}
+  .welcome.hide{opacity:0;transform:scale(1.1);pointer-events:none}
+  .welcome-emoji{font-size:80px;animation:wBounce 1.5s ease-in-out infinite}
+  @keyframes wBounce{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-20px) rotate(5deg)}}
+  .welcome-title{font-size:clamp(28px,6vw,40px);font-weight:900;color:#fff;text-shadow:2px 3px 6px rgba(0,0,0,.12);margin:20px 0 8px;text-align:center}
+  .welcome-sub{font-size:clamp(16px,4vw,22px);font-weight:700;color:rgba(255,255,255,.9);text-shadow:1px 2px 4px rgba(0,0,0,.08);margin-bottom:40px;text-align:center;padding:0 20px}
+  .welcome-btn{background:#fff;border:none;border-radius:60px;padding:18px 50px;font-family:'Nunito',sans-serif;font-size:24px;font-weight:900;color:#ff6b8a;cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.12);animation:btnP 2s ease-in-out infinite;letter-spacing:2px}
+  @keyframes btnP{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .welcome-stars{position:absolute;width:100%;height:100%;pointer-events:none}
+  .wstar{position:absolute;animation:twinkle 2s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+
+  .scene{width:100vw;height:100vh;height:100dvh;background:linear-gradient(180deg,#a8e6ff 0%,#e0f7ff 60%,#7dc95e 60%,#5ab03a 100%);position:relative;overflow:hidden}
+  .sun{position:absolute;top:30px;right:40px;width:80px;height:80px;background:#FFE066;border-radius:50%;box-shadow:0 0 40px 15px rgba(255,224,102,.5);animation:sunP 3s ease-in-out infinite}
+  @keyframes sunP{0%,100%{box-shadow:0 0 40px 15px rgba(255,224,102,.5)}50%{box-shadow:0 0 60px 25px rgba(255,224,102,.6)}}
+  .cloud{position:absolute;background:#fff;border-radius:50px;opacity:.85}
+  .cloud::before,.cloud::after{content:'';position:absolute;background:#fff;border-radius:50%}
+  .c1{width:100px;height:35px;top:60px;left:-120px;animation:cD 25s linear infinite}
+  .c1::before{width:50px;height:50px;top:-25px;left:15px}.c1::after{width:35px;height:35px;top:-15px;left:55px}
+  .c2{width:80px;height:28px;top:120px;left:-80px;animation:cD 35s linear infinite 8s}
+  .c2::before{width:40px;height:40px;top:-20px;left:12px}.c2::after{width:28px;height:28px;top:-12px;left:44px}
+  .c3{width:120px;height:40px;top:35px;left:-140px;animation:cD 30s linear infinite 15s}
+  .c3::before{width:55px;height:55px;top:-30px;left:20px}.c3::after{width:40px;height:40px;top:-18px;left:65px}
+  @keyframes cD{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 300px))}}
+
+  .flower{position:absolute;bottom:0;animation:fS 3s ease-in-out infinite;transform-origin:bottom center}
+  @keyframes fS{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+  .butterfly{position:absolute;font-size:30px;pointer-events:none;z-index:5;animation:bF 8s ease-in-out infinite}
+  @keyframes bF{0%{transform:translate(0,0) scaleX(1)}25%{transform:translate(80px,-40px) scaleX(-1)}50%{transform:translate(160px,10px) scaleX(1)}75%{transform:translate(80px,-30px) scaleX(-1)}100%{transform:translate(0,0) scaleX(1)}}
+  .rainbow{position:absolute;top:5%;left:10%;width:200px;height:100px;border-radius:100px 100px 0 0;border:12px solid transparent;border-bottom:none;background:linear-gradient(180deg,transparent 40%,rgba(255,255,255,.1)) padding-box,linear-gradient(90deg,#ff6b6b,#ffa502,#ffdd59,#7bed9f,#70a1ff,#a29bfe) border-box;opacity:.5;z-index:1}
+  .prompt{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(20px,5vw,28px);font-weight:900;color:#fff;text-shadow:2px 2px 8px rgba(0,0,0,.15);text-align:center;pointer-events:none;animation:pB 2s ease-in-out infinite;z-index:100;line-height:1.6}
+  @keyframes pB{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.08)}}
+
+  .animal{position:absolute;font-size:60px;pointer-events:auto;animation:popIn .4s cubic-bezier(.34,1.56,.64,1) forwards;cursor:pointer;filter:drop-shadow(2px 4px 6px rgba(0,0,0,.15));z-index:10}
+  @keyframes popIn{0%{transform:scale(0) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+  .animal.wobble{animation:wobble .5s ease-in-out}
+  @keyframes wobble{0%{transform:scale(1) rotate(0)}20%{transform:scale(1.3) rotate(-10deg)}40%{transform:scale(1.2) rotate(10deg)}60%{transform:scale(1.15) rotate(-5deg)}80%{transform:scale(1.1) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+  .animal.flyaway{animation:flyA .8s ease-in forwards}
+  @keyframes flyA{0%{transform:scale(1) translateY(0) rotate(0);opacity:1}100%{transform:scale(.3) translateY(-200px) rotate(360deg);opacity:0}}
+
+  .speech-bubble{position:absolute;background:#fff;border-radius:20px;padding:12px 18px;font-size:15px;font-weight:700;color:#555;box-shadow:0 4px 20px rgba(0,0,0,.1);z-index:30;pointer-events:none;animation:bIn .35s cubic-bezier(.34,1.56,.64,1) forwards,bFd .5s 2.8s forwards;max-width:240px;text-align:center;line-height:1.5}
+  .speech-bubble::after{content:'';position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);border-left:10px solid transparent;border-right:10px solid transparent;border-top:12px solid #fff}
+  @keyframes bIn{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+  @keyframes bFd{0%{opacity:1}100%{opacity:0}}
+
+  .sparkle{position:absolute;width:10px;height:10px;border-radius:50%;pointer-events:none;animation:spA .7s ease-out forwards;z-index:20}
+  @keyframes spA{0%{transform:scale(0) translate(0,0);opacity:1}100%{transform:scale(1.5) translate(var(--dx),var(--dy));opacity:0}}
+  .heart{position:absolute;font-size:24px;pointer-events:none;animation:fUp 1.5s ease-out forwards;z-index:20}
+  @keyframes fUp{0%{transform:translateY(0) scale(0);opacity:1}50%{transform:translateY(-60px) scale(1.2);opacity:1}100%{transform:translateY(-120px) scale(.8);opacity:0}}
+
+  .counter{position:absolute;top:20px;left:20px;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border-radius:50px;padding:10px 22px;font-size:22px;font-weight:900;color:#e76f8a;box-shadow:0 4px 15px rgba(0,0,0,.08);z-index:50;display:flex;align-items:center;gap:6px}
+  .sound-toggle{position:absolute;top:20px;right:20px;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border:none;border-radius:50px;padding:10px 18px;font-size:20px;cursor:pointer;box-shadow:0 4px 15px rgba(0,0,0,.08);z-index:50;font-family:'Nunito',sans-serif;font-weight:900;color:#e76f8a}
+  .magic-btn{position:absolute;bottom:max(25px,env(safe-area-inset-bottom,25px));left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#ff9a9e,#fad0c4,#a8edea,#fed6e3);background-size:300% 300%;animation:gS 4s ease infinite;border:none;border-radius:50px;padding:14px 32px;font-family:'Nunito',sans-serif;font-size:20px;font-weight:900;color:#fff;text-shadow:1px 1px 3px rgba(0,0,0,.15);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.12);z-index:50;letter-spacing:1px}
+  @keyframes gS{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+</style>
+</head>
+<body>
+
+<div class="welcome" id="welcome">
+  <div class="welcome-stars" id="welcomeStars"></div>
+  <div class="welcome-emoji">🪁</div>
+  <div class="welcome-title">小风筝，你好呀！</div>
+  <div class="welcome-sub">这是你的魔法动物花园 🌸<br>点一点，小动物们都等不及要认识你啦！</div>
+  <button class="welcome-btn" id="startBtn">出发！🎀</button>
+</div>
+
+<div class="scene" id="scene">
+  <div class="sun"></div>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+  <div class="rainbow"></div>
+  <div class="butterfly" style="top:25%;left:20%">🦋</div>
+  <div class="butterfly" style="top:15%;left:60%;animation-delay:-3s;font-size:22px">🦋</div>
+  <div class="counter" id="counter">🌟 <span id="count">0</span></div>
+  <button class="sound-toggle" id="soundToggle">🔊</button>
+  <div class="prompt" id="prompt">👆 点一点屏幕呀<br>小动物们超想见你的！</div>
+  <button class="magic-btn" id="magicBtn">✨ 魔法大召唤 ✨</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const scene=$('scene'), countEl=$('count'), promptEl=$('prompt'),
+      magicBtn=$('magicBtn'), welcome=$('welcome'), startBtn=$('startBtn'),
+      welcomeStars=$('welcomeStars'), soundToggle=$('soundToggle');
+
+let animalCount=0, promptHidden=false, voiceEnabled=true, zhVoice=null;
+
+// ===== TTS — 让语音尽量可爱 =====
+function loadVoices(){
+  const v = speechSynthesis.getVoices();
+  // iOS 优先选 Ting-Ting (女声), 其次任何中文女声
+  zhVoice = v.find(x => /Ting-Ting/i.test(x.name)) ||
+            v.find(x => x.lang.startsWith('zh') && /female|girl/i.test(x.name)) ||
+            v.find(x => x.lang.startsWith('zh') && x.localService) ||
+            v.find(x => x.lang.startsWith('zh')) || null;
+}
+if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+// 每个动物有独特的语速和音调，模拟不同角色
+function speak(text, opts={}) {
+  if (!voiceEnabled) return;
+  const clean = text.replace(/[✨🌈🥕🎋💤💦👍👋🍯🪁🎀🌸]/g,'').trim();
+  if (!clean) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'zh-CN';
+  u.rate  = opts.rate  ?? 0.82;
+  u.pitch = opts.pitch ?? 1.5;
+  if (zhVoice) u.voice = zhVoice;
+  speechSynthesis.speak(u);
+}
+
+soundToggle.addEventListener('click', e => {
+  e.stopPropagation();
+  voiceEnabled = !voiceEnabled;
+  soundToggle.textContent = voiceEnabled ? '🔊' : '🔇';
+  if (!voiceEnabled) speechSynthesis.cancel();
+});
+
+// ===== Welcome Stars =====
+const starEmojis=['⭐','🌟','✨','💫','🌸','🦋','🌺','💖','🪁'];
+for(let i=0;i<20;i++){
+  const s=document.createElement('div'); s.className='wstar';
+  s.textContent=starEmojis[Math.floor(Math.random()*starEmojis.length)];
+  s.style.left=Math.random()*100+'%'; s.style.top=Math.random()*100+'%';
+  s.style.animationDelay=(Math.random()*2)+'s';
+  s.style.fontSize=(16+Math.random()*18)+'px';
+  welcomeStars.appendChild(s);
+}
+
+startBtn.addEventListener('click',()=>{
+  welcome.classList.add('hide');
+  setTimeout(()=>welcome.style.display='none',800);
+  initAudio(); playMagicSound();
+  speak('哇！小风筝来啦！欢迎来到你的魔法动物花园！快点一点屏幕，小动物们超想见你的！',{rate:0.9,pitch:1.6});
+});
+
+// ===== Animals — 每个有独特性格的语音参数 =====
+const animals = [
+  { emoji:'🐱', voice:{rate:0.9,pitch:1.7},
+    greeting:'喵呜~！小风筝小风筝！\n人家是小猫咪，最喜欢你啦！',
+    tap:'嘿嘿，再摸摸人家的小脑袋嘛！'},
+  { emoji:'🐶', voice:{rate:1.0,pitch:1.5},
+    greeting:'汪汪汪！小风筝！\n我是小狗狗，尾巴都摇飞啦！',
+    tap:'你是全世界最棒的小风筝！'},
+  { emoji:'🐰', voice:{rate:0.85,pitch:1.8},
+    greeting:'蹦！小风筝你好呀~\n我是软乎乎的小兔兔！',
+    tap:'送你一根最甜的胡萝卜，嘻嘻！'},
+  { emoji:'🐼', voice:{rate:0.75,pitch:1.3},
+    greeting:'哈喽~小风筝！\n我是胖嘟嘟的大熊猫，圆不圆？',
+    tap:'竹子太好吃了，你要尝一口嘛？'},
+  { emoji:'🦊', voice:{rate:0.95,pitch:1.6},
+    greeting:'嘻嘻嘻~小风筝！\n我是最聪明的小狐狸！',
+    tap:'不过呀，你比我还聪明一百倍呢！'},
+  { emoji:'🐸', voice:{rate:1.1,pitch:1.4},
+    greeting:'呱呱呱！小风筝！\n我是会跳高高的小青蛙！',
+    tap:'看我跳！一、二、三，蹦！'},
+  { emoji:'🦄', voice:{rate:0.8,pitch:1.7},
+    greeting:'闪闪发光~小风筝！\n我是魔法独角兽，给你施个魔法！',
+    tap:'铛铛铛！送你一整条彩虹！'},
+  { emoji:'🐧', voice:{rate:0.85,pitch:1.6},
+    greeting:'摇摇摆摆~小风筝！\n我是从南极跑来看你的小企鹅！',
+    tap:'好冷呀，可以抱抱你嘛？暖和和！'},
+  { emoji:'🐝', voice:{rate:1.1,pitch:1.8},
+    greeting:'嗡嗡嗡~小风筝！\n小蜜蜂给你带了最甜的蜂蜜！',
+    tap:'舔一口，甜不甜？嘻嘻嘻！'},
+  { emoji:'🦁', voice:{rate:0.85,pitch:1.2},
+    greeting:'吼~！别怕别怕！小风筝！\n我是超级勇敢的小狮子！',
+    tap:'有我在，谁都不敢欺负你！哼！'},
+  { emoji:'🐨', voice:{rate:0.7,pitch:1.5},
+    greeting:'哈啊~小风筝~\n我是考拉宝宝，好困困的说~',
+    tap:'让我再抱着树睡一会会嘛~'},
+  { emoji:'🐢', voice:{rate:0.65,pitch:1.3},
+    greeting:'慢~慢~来~ 小风筝~\n我是慢吞吞的小乌龟~',
+    tap:'别急别急，慢慢走也能到的！'},
+  { emoji:'🦋', voice:{rate:0.9,pitch:1.8},
+    greeting:'飞呀飞~小风筝！\n我是最漂亮的花蝴蝶！',
+    tap:'你看你看，我的翅膀是不是特别好看！'},
+  { emoji:'🐙', voice:{rate:1.0,pitch:1.5},
+    greeting:'咕噜咕噜~小风筝！\n我是有八只手手的小章鱼！',
+    tap:'八只手全都想要抱抱你呀！'},
+  { emoji:'🐳', voice:{rate:0.75,pitch:1.1},
+    greeting:'噗嗤——！小风筝！\n我是大海里最大的大鲸鱼！',
+    tap:'小心！我要喷水花啦！哗——！'},
+  { emoji:'🦉', voice:{rate:0.8,pitch:1.4},
+    greeting:'咕咕~小风筝！\n我是什么都知道的猫头鹰博士！',
+    tap:'博士说，小风筝今天表现一百分！'},
+  { emoji:'🐞', voice:{rate:1.0,pitch:1.7},
+    greeting:'嘀嘀嘀！小风筝！\n我是身上有好多小圆点的瓢虫！',
+    tap:'你来数一数，我到底有几个点？'},
+  { emoji:'🐣', voice:{rate:1.0,pitch:1.9},
+    greeting:'叽叽叽！小风筝！\n我刚刚从蛋壳里钻出来呀！',
+    tap:'外面的世界好大呀！好开心好开心！'},
+  { emoji:'🐑', voice:{rate:0.8,pitch:1.6},
+    greeting:'咩~咩~小风筝！\n我是毛茸茸的小绵羊！',
+    tap:'我的毛毛超级软，你摸摸看！'},
+  { emoji:'🐬', voice:{rate:1.0,pitch:1.6},
+    greeting:'吱吱~小风筝！\n我是爱跳出水面的小海豚！',
+    tap:'看我翻跟头！一个、两个、三个！'},
+];
+
+const sparkleColors=['#ff6b6b','#ffa502','#ffdd59','#7bed9f','#70a1ff','#a29bfe','#ff9ff3','#54a0ff'];
+const flowerEmojis=['🌸','🌼','🌺','🌻','🌷','💐','🌹','🏵️'];
+
+for(let i=0;i<15;i++){
+  const f=document.createElement('div'); f.className='flower';
+  f.textContent=flowerEmojis[Math.floor(Math.random()*flowerEmojis.length)];
+  f.style.left=(5+Math.random()*90)+'%';
+  f.style.bottom=(Math.random()*8)+'%';
+  f.style.animationDelay=(Math.random()*3)+'s';
+  f.style.fontSize=(22+Math.random()*16)+'px';
+  scene.appendChild(f);
+}
+
+// ===== Audio =====
+let audioCtx;
+function initAudio(){if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)()}
+function playNote(freq,dur,type='sine'){
+  if(!audioCtx)return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0.12,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+}
+function playCuteSound(){
+  const ns=[523,587,659,698,784,880,988,1047];
+  const n=ns[Math.floor(Math.random()*ns.length)];
+  playNote(n,.2);setTimeout(()=>playNote(n*1.25,.15),100);
+}
+function playMagicSound(){
+  [523,587,659,784,880,1047,1319,1568].forEach((n,i)=>setTimeout(()=>playNote(n,.25,'triangle'),i*80));
+}
+
+// ===== Effects =====
+function createSparkles(x,y){
+  for(let i=0;i<8;i++){
+    const s=document.createElement('div');s.className='sparkle';
+    const a=(Math.PI*2/8)*i,d=30+Math.random()*30;
+    s.style.setProperty('--dx',Math.cos(a)*d+'px');
+    s.style.setProperty('--dy',Math.sin(a)*d+'px');
+    s.style.left=x+'px';s.style.top=y+'px';
+    s.style.background=sparkleColors[Math.floor(Math.random()*sparkleColors.length)];
+    scene.appendChild(s);setTimeout(()=>s.remove(),700);
+  }
+}
+function createHearts(x,y){
+  const hs=['❤️','🧡','💛','💚','💙','💜','💖','💗'];
+  for(let i=0;i<3;i++){
+    const h=document.createElement('div');h.className='heart';
+    h.textContent=hs[Math.floor(Math.random()*hs.length)];
+    h.style.left=(x-12+(Math.random()-.5)*40)+'px';
+    h.style.top=(y-20)+'px';h.style.animationDelay=(i*.15)+'s';
+    scene.appendChild(h);setTimeout(()=>h.remove(),1500);
+  }
+}
+function showBubble(x,y,text){
+  const b=document.createElement('div');b.className='speech-bubble';
+  b.innerHTML=text.replace(/\n/g,'<br>');
+  let bx=x-110,by=y-130;
+  if(bx<10)bx=10;if(bx>window.innerWidth-250)bx=window.innerWidth-250;
+  if(by<10)by=y+60;
+  b.style.left=bx+'px';b.style.top=by+'px';
+  scene.appendChild(b);setTimeout(()=>b.remove(),3300);
+}
+
+// ===== Spawn =====
+function spawnAnimal(x,y){
+  initAudio();
+  if(!promptHidden){promptEl.style.display='none';promptHidden=true;}
+
+  const animal=animals[Math.floor(Math.random()*animals.length)];
+  const el=document.createElement('div');el.className='animal';
+  el.textContent=animal.emoji;
+  el.style.left=(x-30)+'px';el.style.top=(y-30)+'px';
+  el.style.fontSize=(50+Math.random()*20)+'px';
+
+  scene.appendChild(el);
+  createSparkles(x,y);playCuteSound();
+  showBubble(x,y,animal.greeting);
+  speak(animal.greeting, animal.voice);
+
+  el.addEventListener('click',e=>{
+    e.stopPropagation();initAudio();playCuteSound();
+    el.classList.remove('wobble');void el.offsetWidth;el.classList.add('wobble');
+    createHearts(e.clientX,e.clientY);
+    showBubble(e.clientX,e.clientY,animal.tap);
+    speak(animal.tap, animal.voice);
+  });
+
+  let tapCount=0;
+  el.addEventListener('touchend',()=>{
+    tapCount++;
+    if(tapCount>=3){
+      el.classList.add('flyaway');
+      createSparkles(parseInt(el.style.left)+30,parseInt(el.style.top)+30);
+      const bye='拜拜小风筝，我下次再来找你玩哦！';
+      showBubble(parseInt(el.style.left)+30,parseInt(el.style.top),bye);
+      speak(bye,{rate:0.85,pitch:1.6});
+      setTimeout(()=>el.remove(),800);
+    }
+  });
+
+  animalCount++;countEl.textContent=animalCount;
+
+  const all=scene.querySelectorAll('.animal');
+  if(all.length>15){
+    const o=all[0];o.classList.add('flyaway');setTimeout(()=>o.remove(),800);
+  }
+}
+
+scene.addEventListener('click',e=>{
+  if(e.target.closest('.magic-btn')||e.target.closest('.animal')||e.target.closest('.sound-toggle'))return;
+  spawnAnimal(e.clientX,e.clientY);
+});
+scene.addEventListener('touchstart',e=>{
+  if(e.target.closest('.magic-btn')||e.target.closest('.animal')||e.target.closest('.sound-toggle'))return;
+  spawnAnimal(e.touches[0].clientX,e.touches[0].clientY);
+},{passive:true});
+
+magicBtn.addEventListener('click',e=>{
+  e.stopPropagation();initAudio();playMagicSound();
+  speak('铛铛铛！魔法大召唤！小动物们，快快快，小风筝在等你们呢！',{rate:1.0,pitch:1.6});
+  for(let i=0;i<10;i++){
+    setTimeout(()=>{
+      const x=60+Math.random()*(window.innerWidth-120);
+      const y=80+Math.random()*(window.innerHeight-200);
+      const animal=animals[Math.floor(Math.random()*animals.length)];
+      const el=document.createElement('div');el.className='animal';
+      el.textContent=animal.emoji;
+      el.style.left=(x-30)+'px';el.style.top=(y-30)+'px';
+      el.style.fontSize=(50+Math.random()*20)+'px';
+      scene.appendChild(el);
+      createSparkles(x,y);playCuteSound();
+      if(i===0) showBubble(x,y,'我们全都来啦！');
+
+      el.addEventListener('click',ev=>{
+        ev.stopPropagation();initAudio();playCuteSound();
+        el.classList.remove('wobble');void el.offsetWidth;el.classList.add('wobble');
+        createHearts(ev.clientX,ev.clientY);
+        showBubble(ev.clientX,ev.clientY,animal.tap);
+        speak(animal.tap,animal.voice);
+      });
+
+      animalCount++;countEl.textContent=animalCount;
+      if(!promptHidden){promptEl.style.display='none';promptHidden=true;}
+      const all=scene.querySelectorAll('.animal');
+      if(all.length>20){const o=all[0];o.classList.add('flyaway');setTimeout(()=>o.remove(),800);}
+    },i*200);
+  }
+});
+
+document.addEventListener('dblclick',e=>e.preventDefault());
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
