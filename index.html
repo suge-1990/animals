@@ -96,37 +96,85 @@
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
-const scene=$('scene'), countEl=$('count'), promptEl=$('prompt'),
-      magicBtn=$('magicBtn'), welcome=$('welcome'), startBtn=$('startBtn'),
-      welcomeStars=$('welcomeStars'), soundToggle=$('soundToggle');
+const $=id=>document.getElementById(id);
+const scene=$('scene'),countEl=$('count'),promptEl=$('prompt'),
+      magicBtn=$('magicBtn'),welcome=$('welcome'),startBtn=$('startBtn'),
+      welcomeStars=$('welcomeStars'),soundToggle=$('soundToggle');
+let animalCount=0,promptHidden=false,voiceEnabled=true;
 
-let animalCount=0, promptHidden=false, voiceEnabled=true, zhVoice=null;
+// ===== 语音系统：优先选童声/女童声 =====
+let bestVoice = null;
+let voicesReady = false;
 
-// ===== TTS — 让语音尽量可爱 =====
-function loadVoices(){
-  const v = speechSynthesis.getVoices();
-  // iOS 优先选 Ting-Ting (女声), 其次任何中文女声
-  zhVoice = v.find(x => /Ting-Ting/i.test(x.name)) ||
-            v.find(x => x.lang.startsWith('zh') && /female|girl/i.test(x.name)) ||
-            v.find(x => x.lang.startsWith('zh') && x.localService) ||
-            v.find(x => x.lang.startsWith('zh')) || null;
+function pickBestVoice() {
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return;
+
+  // 优先级列表：中文童声 > 中文女声（特定名字听起来更年轻）> 任何中文声音
+  const priorities = [
+    // iOS/macOS 童声或年轻女声
+    v => /Ting-Ting/i.test(v.name) && v.lang.startsWith('zh'),
+    // Windows Edge 晓晓（年轻女声，比较甜美）
+    v => /Xiaoxiao/i.test(v.name),
+    // Windows Edge 晓萱（童声）
+    v => /Xiaoxuan/i.test(v.name),
+    // Windows Edge 晓梦
+    v => /Xiaomeng/i.test(v.name),
+    // 任何带 child/girl/young 的中文声音
+    v => v.lang.startsWith('zh') && /child|girl|young|kid/i.test(v.name),
+    // 任何中文女声
+    v => v.lang.startsWith('zh') && /female/i.test(v.gender || ''),
+    // 本地中文声音（通常质量更好）
+    v => v.lang.startsWith('zh') && v.localService,
+    // 任何中文声音
+    v => v.lang.startsWith('zh'),
+  ];
+
+  for (const test of priorities) {
+    const found = voices.find(test);
+    if (found) { bestVoice = found; break; }
+  }
+
+  voicesReady = true;
 }
-if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
-loadVoices();
 
-// 每个动物有独特的语速和音调，模拟不同角色
-function speak(text, opts={}) {
+// 多次尝试加载语音（有些设备需要延迟）
+pickBestVoice();
+if (speechSynthesis.onvoiceschanged !== undefined) {
+  speechSynthesis.onvoiceschanged = pickBestVoice;
+}
+setTimeout(pickBestVoice, 500);
+setTimeout(pickBestVoice, 1500);
+
+function speak(text, voiceStyle = {}) {
   if (!voiceEnabled) return;
-  const clean = text.replace(/[✨🌈🥕🎋💤💦👍👋🍯🪁🎀🌸]/g,'').trim();
+  const clean = text.replace(/[✨🌈🥕🎋💤💦👍👋🍯🪁🎀🌸]/g, '').trim();
   if (!clean) return;
+
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(clean);
-  u.lang = 'zh-CN';
-  u.rate  = opts.rate  ?? 0.82;
-  u.pitch = opts.pitch ?? 1.5;
-  if (zhVoice) u.voice = zhVoice;
-  speechSynthesis.speak(u);
+
+  // 把文字拆成短句，每句之间加停顿，听起来更自然活泼
+  const sentences = clean.split(/([，。！？~]+)/).filter(Boolean);
+  let delay = 0;
+
+  for (let i = 0; i < sentences.length; i += 2) {
+    const chunk = sentences[i] + (sentences[i + 1] || '');
+    if (!chunk.trim()) continue;
+
+    setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(chunk);
+      u.lang = 'zh-CN';
+      // 基础参数：偏高音调+稍慢语速 = 小女孩感觉
+      u.pitch = voiceStyle.pitch ?? 1.8;
+      u.rate = voiceStyle.rate ?? 0.78;
+      u.volume = 1.0;
+      if (bestVoice) u.voice = bestVoice;
+      speechSynthesis.speak(u);
+    }, delay);
+
+    // 每小句之间加一点随机停顿，更自然
+    delay += chunk.length * 120 + Math.random() * 150 + 100;
+  }
 }
 
 soundToggle.addEventListener('click', e => {
@@ -139,9 +187,9 @@ soundToggle.addEventListener('click', e => {
 // ===== Welcome Stars =====
 const starEmojis=['⭐','🌟','✨','💫','🌸','🦋','🌺','💖','🪁'];
 for(let i=0;i<20;i++){
-  const s=document.createElement('div'); s.className='wstar';
+  const s=document.createElement('div');s.className='wstar';
   s.textContent=starEmojis[Math.floor(Math.random()*starEmojis.length)];
-  s.style.left=Math.random()*100+'%'; s.style.top=Math.random()*100+'%';
+  s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';
   s.style.animationDelay=(Math.random()*2)+'s';
   s.style.fontSize=(16+Math.random()*18)+'px';
   welcomeStars.appendChild(s);
@@ -150,79 +198,79 @@ for(let i=0;i<20;i++){
 startBtn.addEventListener('click',()=>{
   welcome.classList.add('hide');
   setTimeout(()=>welcome.style.display='none',800);
-  initAudio(); playMagicSound();
-  speak('哇！小风筝来啦！欢迎来到你的魔法动物花园！快点一点屏幕，小动物们超想见你的！',{rate:0.9,pitch:1.6});
+  initAudio();playMagicSound();
+  speak('哇！小风筝来啦！欢迎来到你的魔法动物花园！快点一点屏幕呀，小动物们超级想见你的！',{rate:0.82,pitch:1.8});
 });
 
-// ===== Animals — 每个有独特性格的语音参数 =====
+// ===== Animals — 台词更口语化，更像小朋友说话 =====
 const animals = [
-  { emoji:'🐱', voice:{rate:0.9,pitch:1.7},
-    greeting:'喵呜~！小风筝小风筝！\n人家是小猫咪，最喜欢你啦！',
+  { emoji:'🐱', voice:{rate:0.85,pitch:1.9},
+    greeting:'喵呜！小风筝小风筝！\n人家是小猫咪呀，最最喜欢你啦！',
     tap:'嘿嘿，再摸摸人家的小脑袋嘛！'},
-  { emoji:'🐶', voice:{rate:1.0,pitch:1.5},
-    greeting:'汪汪汪！小风筝！\n我是小狗狗，尾巴都摇飞啦！',
-    tap:'你是全世界最棒的小风筝！'},
-  { emoji:'🐰', voice:{rate:0.85,pitch:1.8},
-    greeting:'蹦！小风筝你好呀~\n我是软乎乎的小兔兔！',
-    tap:'送你一根最甜的胡萝卜，嘻嘻！'},
-  { emoji:'🐼', voice:{rate:0.75,pitch:1.3},
-    greeting:'哈喽~小风筝！\n我是胖嘟嘟的大熊猫，圆不圆？',
-    tap:'竹子太好吃了，你要尝一口嘛？'},
-  { emoji:'🦊', voice:{rate:0.95,pitch:1.6},
-    greeting:'嘻嘻嘻~小风筝！\n我是最聪明的小狐狸！',
-    tap:'不过呀，你比我还聪明一百倍呢！'},
-  { emoji:'🐸', voice:{rate:1.1,pitch:1.4},
+  { emoji:'🐶', voice:{rate:0.9,pitch:1.7},
+    greeting:'汪汪汪！小风筝！\n我是小狗狗！尾巴都要摇飞啦！',
+    tap:'你是全世界最最棒的小风筝！'},
+  { emoji:'🐰', voice:{rate:0.8,pitch:2.0},
+    greeting:'蹦！小风筝你好呀！\n我是软乎乎的小兔兔！',
+    tap:'送你一根最最甜的胡萝卜！嘻嘻！'},
+  { emoji:'🐼', voice:{rate:0.72,pitch:1.5},
+    greeting:'哈喽！小风筝！\n我是胖嘟嘟的大熊猫！你看我圆不圆？',
+    tap:'竹子太好吃啦！你要不要尝一口呀？'},
+  { emoji:'🦊', voice:{rate:0.88,pitch:1.8},
+    greeting:'嘻嘻嘻！小风筝！\n我是最最聪明的小狐狸！',
+    tap:'不过呀，你比我还要聪明一百倍呢！'},
+  { emoji:'🐸', voice:{rate:1.0,pitch:1.6},
     greeting:'呱呱呱！小风筝！\n我是会跳高高的小青蛙！',
-    tap:'看我跳！一、二、三，蹦！'},
-  { emoji:'🦄', voice:{rate:0.8,pitch:1.7},
-    greeting:'闪闪发光~小风筝！\n我是魔法独角兽，给你施个魔法！',
-    tap:'铛铛铛！送你一整条彩虹！'},
-  { emoji:'🐧', voice:{rate:0.85,pitch:1.6},
-    greeting:'摇摇摆摆~小风筝！\n我是从南极跑来看你的小企鹅！',
-    tap:'好冷呀，可以抱抱你嘛？暖和和！'},
-  { emoji:'🐝', voice:{rate:1.1,pitch:1.8},
-    greeting:'嗡嗡嗡~小风筝！\n小蜜蜂给你带了最甜的蜂蜜！',
-    tap:'舔一口，甜不甜？嘻嘻嘻！'},
-  { emoji:'🦁', voice:{rate:0.85,pitch:1.2},
-    greeting:'吼~！别怕别怕！小风筝！\n我是超级勇敢的小狮子！',
-    tap:'有我在，谁都不敢欺负你！哼！'},
-  { emoji:'🐨', voice:{rate:0.7,pitch:1.5},
-    greeting:'哈啊~小风筝~\n我是考拉宝宝，好困困的说~',
-    tap:'让我再抱着树睡一会会嘛~'},
-  { emoji:'🐢', voice:{rate:0.65,pitch:1.3},
-    greeting:'慢~慢~来~ 小风筝~\n我是慢吞吞的小乌龟~',
-    tap:'别急别急，慢慢走也能到的！'},
-  { emoji:'🦋', voice:{rate:0.9,pitch:1.8},
-    greeting:'飞呀飞~小风筝！\n我是最漂亮的花蝴蝶！',
-    tap:'你看你看，我的翅膀是不是特别好看！'},
-  { emoji:'🐙', voice:{rate:1.0,pitch:1.5},
-    greeting:'咕噜咕噜~小风筝！\n我是有八只手手的小章鱼！',
-    tap:'八只手全都想要抱抱你呀！'},
-  { emoji:'🐳', voice:{rate:0.75,pitch:1.1},
-    greeting:'噗嗤——！小风筝！\n我是大海里最大的大鲸鱼！',
-    tap:'小心！我要喷水花啦！哗——！'},
-  { emoji:'🦉', voice:{rate:0.8,pitch:1.4},
-    greeting:'咕咕~小风筝！\n我是什么都知道的猫头鹰博士！',
-    tap:'博士说，小风筝今天表现一百分！'},
-  { emoji:'🐞', voice:{rate:1.0,pitch:1.7},
+    tap:'看我跳！一，二，三，蹦！'},
+  { emoji:'🦄', voice:{rate:0.75,pitch:1.9},
+    greeting:'闪闪发光！小风筝！\n我是魔法独角兽！给你施个魔法！',
+    tap:'铛铛铛！送你一整条大彩虹！'},
+  { emoji:'🐧', voice:{rate:0.82,pitch:1.8},
+    greeting:'摇摇摆摆！小风筝！\n我是从南极跑来看你的小企鹅！',
+    tap:'好冷好冷呀！可以抱抱你嘛？暖和和的！'},
+  { emoji:'🐝', voice:{rate:1.05,pitch:2.0},
+    greeting:'嗡嗡嗡！小风筝！\n小蜜蜂给你带了最最甜的蜂蜜！',
+    tap:'舔一口！甜不甜呀？嘻嘻嘻！'},
+  { emoji:'🦁', voice:{rate:0.8,pitch:1.4},
+    greeting:'吼！别怕别怕！小风筝！\n我是超级勇敢的小狮子！',
+    tap:'有我在呢！谁都不敢欺负你！哼哼！'},
+  { emoji:'🐨', voice:{rate:0.65,pitch:1.6},
+    greeting:'哈啊！小风筝！\n我是考拉宝宝，好困困的说！',
+    tap:'让我再抱着树树睡一会会嘛！'},
+  { emoji:'🐢', voice:{rate:0.6,pitch:1.5},
+    greeting:'慢！慢！来！小风筝！\n我是慢吞吞的小乌龟！',
+    tap:'别急别急！慢慢走也能走到的呀！'},
+  { emoji:'🦋', voice:{rate:0.85,pitch:2.0},
+    greeting:'飞呀飞！小风筝！\n我是最最漂亮的花蝴蝶！',
+    tap:'你看你看！我的翅膀是不是特别特别好看！'},
+  { emoji:'🐙', voice:{rate:0.9,pitch:1.7},
+    greeting:'咕噜咕噜！小风筝！\n我是有八只手手的小章鱼！',
+    tap:'八只手手全都想要抱抱你呀！'},
+  { emoji:'🐳', voice:{rate:0.7,pitch:1.3},
+    greeting:'噗嗤！小风筝！\n我是大海里面最最大的大鲸鱼！',
+    tap:'小心小心！我要喷水花啦！哗啦啦！'},
+  { emoji:'🦉', voice:{rate:0.78,pitch:1.6},
+    greeting:'咕咕！小风筝！\n我是什么都知道的猫头鹰博士！',
+    tap:'博士说呀，小风筝今天表现一百分！'},
+  { emoji:'🐞', voice:{rate:0.92,pitch:1.9},
     greeting:'嘀嘀嘀！小风筝！\n我是身上有好多小圆点的瓢虫！',
-    tap:'你来数一数，我到底有几个点？'},
-  { emoji:'🐣', voice:{rate:1.0,pitch:1.9},
-    greeting:'叽叽叽！小风筝！\n我刚刚从蛋壳里钻出来呀！',
+    tap:'你来数一数呀！我到底有几个小圆点？'},
+  { emoji:'🐣', voice:{rate:0.95,pitch:2.0},
+    greeting:'叽叽叽！小风筝！\n我刚刚从蛋壳壳里钻出来呀！',
     tap:'外面的世界好大呀！好开心好开心！'},
-  { emoji:'🐑', voice:{rate:0.8,pitch:1.6},
-    greeting:'咩~咩~小风筝！\n我是毛茸茸的小绵羊！',
-    tap:'我的毛毛超级软，你摸摸看！'},
-  { emoji:'🐬', voice:{rate:1.0,pitch:1.6},
-    greeting:'吱吱~小风筝！\n我是爱跳出水面的小海豚！',
-    tap:'看我翻跟头！一个、两个、三个！'},
+  { emoji:'🐑', voice:{rate:0.78,pitch:1.8},
+    greeting:'咩！咩！小风筝！\n我是毛茸茸的小绵羊！',
+    tap:'我的毛毛超级超级软！你摸摸看呀！'},
+  { emoji:'🐬', voice:{rate:0.92,pitch:1.8},
+    greeting:'吱吱！小风筝！\n我是爱跳出水面的小海豚！',
+    tap:'看我翻跟头！一个！两个！三个！'},
 ];
 
 const sparkleColors=['#ff6b6b','#ffa502','#ffdd59','#7bed9f','#70a1ff','#a29bfe','#ff9ff3','#54a0ff'];
 const flowerEmojis=['🌸','🌼','🌺','🌻','🌷','💐','🌹','🏵️'];
 
 for(let i=0;i<15;i++){
-  const f=document.createElement('div'); f.className='flower';
+  const f=document.createElement('div');f.className='flower';
   f.textContent=flowerEmojis[Math.floor(Math.random()*flowerEmojis.length)];
   f.style.left=(5+Math.random()*90)+'%';
   f.style.bottom=(Math.random()*8)+'%';
@@ -297,14 +345,14 @@ function spawnAnimal(x,y){
   scene.appendChild(el);
   createSparkles(x,y);playCuteSound();
   showBubble(x,y,animal.greeting);
-  speak(animal.greeting, animal.voice);
+  speak(animal.greeting,animal.voice);
 
   el.addEventListener('click',e=>{
     e.stopPropagation();initAudio();playCuteSound();
     el.classList.remove('wobble');void el.offsetWidth;el.classList.add('wobble');
     createHearts(e.clientX,e.clientY);
     showBubble(e.clientX,e.clientY,animal.tap);
-    speak(animal.tap, animal.voice);
+    speak(animal.tap,animal.voice);
   });
 
   let tapCount=0;
@@ -313,19 +361,16 @@ function spawnAnimal(x,y){
     if(tapCount>=3){
       el.classList.add('flyaway');
       createSparkles(parseInt(el.style.left)+30,parseInt(el.style.top)+30);
-      const bye='拜拜小风筝，我下次再来找你玩哦！';
+      const bye='拜拜小风筝！我下次再来找你玩哦！';
       showBubble(parseInt(el.style.left)+30,parseInt(el.style.top),bye);
-      speak(bye,{rate:0.85,pitch:1.6});
+      speak(bye,{rate:0.82,pitch:1.8});
       setTimeout(()=>el.remove(),800);
     }
   });
 
   animalCount++;countEl.textContent=animalCount;
-
   const all=scene.querySelectorAll('.animal');
-  if(all.length>15){
-    const o=all[0];o.classList.add('flyaway');setTimeout(()=>o.remove(),800);
-  }
+  if(all.length>15){const o=all[0];o.classList.add('flyaway');setTimeout(()=>o.remove(),800);}
 }
 
 scene.addEventListener('click',e=>{
@@ -339,7 +384,7 @@ scene.addEventListener('touchstart',e=>{
 
 magicBtn.addEventListener('click',e=>{
   e.stopPropagation();initAudio();playMagicSound();
-  speak('铛铛铛！魔法大召唤！小动物们，快快快，小风筝在等你们呢！',{rate:1.0,pitch:1.6});
+  speak('铛铛铛！魔法大召唤！小动物们！快快快！小风筝在等你们呢！',{rate:0.95,pitch:1.8});
   for(let i=0;i<10;i++){
     setTimeout(()=>{
       const x=60+Math.random()*(window.innerWidth-120);
@@ -352,7 +397,6 @@ magicBtn.addEventListener('click',e=>{
       scene.appendChild(el);
       createSparkles(x,y);playCuteSound();
       if(i===0) showBubble(x,y,'我们全都来啦！');
-
       el.addEventListener('click',ev=>{
         ev.stopPropagation();initAudio();playCuteSound();
         el.classList.remove('wobble');void el.offsetWidth;el.classList.add('wobble');
@@ -360,7 +404,6 @@ magicBtn.addEventListener('click',e=>{
         showBubble(ev.clientX,ev.clientY,animal.tap);
         speak(animal.tap,animal.voice);
       });
-
       animalCount++;countEl.textContent=animalCount;
       if(!promptHidden){promptEl.style.display='none';promptHidden=true;}
       const all=scene.querySelectorAll('.animal');
@@ -370,7 +413,6 @@ magicBtn.addEventListener('click',e=>{
 });
 
 document.addEventListener('dblclick',e=>e.preventDefault());
-
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
